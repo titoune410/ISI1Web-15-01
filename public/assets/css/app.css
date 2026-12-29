@@ -1,0 +1,13 @@
+/* Styles mobile-first */
+html, body {
+    overflow-x: hidden;
+}
+
+.btn,
+.nav-link,
+.page-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}

@@ -3,7 +3,15 @@
 {% block content %}
     <h1 class="h3 mb-3">Événements à venir</h1>
 
-    {# TODO : recherche dynamique (Alpine.js), filtre par catégorie, pagination #}
+    <div class="d-flex flex-wrap gap-2 mb-4" role="navigation" aria-label="Filtrer par catégorie">
+        <a class="btn btn-sm {{ categorie_id is null ? 'btn-primary' : 'btn-outline-secondary' }}"
+           href="{{ path('accueil') }}">Toutes</a>
+        {% for cat in categories %}
+            <a class="btn btn-sm {{ categorie_id == cat.id ? 'btn-primary' : 'btn-outline-secondary' }}"
+               href="{{ path('accueil', {}, {categorie: cat.id}) }}">{{ cat.nom }}</a>
+        {% endfor %}
+    </div>
+
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
         {% for event in events %}
             <div class="col">
@@ -25,7 +33,28 @@
                 </div>
             </div>
         {% else %}
-            <p class="text-body-secondary">Aucun événement pour le moment.</p>
+            <div class="col-12">
+                <p class="text-body-secondary">Aucun événement pour le moment.</p>
+            </div>
         {% endfor %}
     </div>
+
+    {% if total_pages > 1 %}
+        <nav class="mt-4" aria-label="Pagination des événements">
+            <ul class="pagination justify-content-center flex-wrap">
+                {% set q = categorie_id ? {categorie: categorie_id} : {} %}
+                <li class="page-item {{ page <= 1 ? 'disabled' : '' }}">
+                    <a class="page-link" href="{{ path('accueil', {}, q|merge({page: page - 1})) }}">Précédent</a>
+                </li>
+                {% for p in 1..total_pages %}
+                    <li class="page-item {{ p == page ? 'active' : '' }}">
+                        <a class="page-link" href="{{ path('accueil', {}, q|merge({page: p})) }}">{{ p }}</a>
+                    </li>
+                {% endfor %}
+                <li class="page-item {{ page >= total_pages ? 'disabled' : '' }}">
+                    <a class="page-link" href="{{ path('accueil', {}, q|merge({page: page + 1})) }}">Suivant</a>
+                </li>
+            </ul>
+        </nav>
+    {% endif %}
 {% endblock %}

@@ -20,15 +20,36 @@ final class EventRepository
         $this->pdo = Database::getInstance()->pdo();
     }
 
-    /**
-     * Événements publiés, du plus proche au plus lointain.
-     * TODO (étudiants) : pagination, filtre par catégorie, recherche — ajoutez des paramètres ici.
-     *
-     * @return list<Event>
-     */
-    public function publies(): array
+    public function compterPubliesAVenir(?int $categorieId = null): int
     {
-        $stmt = $this->pdo->query(self::SELECT . " WHERE e.statut = 'publie' ORDER BY e.date_debut");
+        $sql = "SELECT COUNT(*) FROM events e WHERE e.statut = 'publie' AND e.date_fin >= CURRENT_TIMESTAMP";
+        $params = [];
+        if ($categorieId !== null && $categorieId > 0) {
+            $sql .= ' AND e.categorie_id = :categorie_id';
+            $params['categorie_id'] = $categorieId;
+        }
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @return list<Event> */
+    public function publiesAVenir(?int $categorieId, int $limite, int $decalage): array
+    {
+        $sql = self::SELECT . " WHERE e.statut = 'publie' AND e.date_fin >= CURRENT_TIMESTAMP";
+        if ($categorieId !== null && $categorieId > 0) {
+            $sql .= ' AND e.categorie_id = :categorie_id';
+        }
+        $sql .= ' ORDER BY e.date_debut ASC LIMIT :limite OFFSET :decalage';
+
+        $stmt = $this->pdo->prepare($sql);
+        if ($categorieId !== null && $categorieId > 0) {
+            $stmt->bindValue(':categorie_id', $categorieId, PDO::PARAM_INT);
+        }
+        $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $stmt->bindValue(':decalage', $decalage, PDO::PARAM_INT);
+        $stmt->execute();
 
         return array_map(Event::depuisLigne(...), $stmt->fetchAll());
     }
